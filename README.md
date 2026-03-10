@@ -2,6 +2,8 @@
 
 Neural networks implemented from scratch using only NumPy. Purpose of this is to focus on making from scratch not with the performance. It Includes three models: Single Perceptron, Single Hidden Layer, and Multiple Hidden Layer (MNIST). A **web interface** and **REST API** are provided for real-time inference.
 
+![NN Playground](static/ui.png)
+
 ## Quick Start
 
 ```bash
