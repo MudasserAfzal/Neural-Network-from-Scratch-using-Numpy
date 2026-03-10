@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neural Network Playground | From Scratch</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0d1117;
+      --bg-secondary: #161b22;
+      --bg-tertiary: #21262d;
+      --border: #30363d;
+      --text-primary: #e6edf3;
+      --text-secondary: #8b949e;
+      --accent: #58a6ff;
+      --accent-dim: #388bfd66;
+      --success: #3fb950;
+      --warning: #d29922;
+      --error: #f85149;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 48px 48px;
+      opacity: 0.3;
+      pointer-events: none;
+    }
+    .gradient-orb {
+      position: fixed;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.08;
+      pointer-events: none;
+    }
+    .orb-1 { top: -200px; right: -200px; background: var(--accent); }
+    .orb-2 { bottom: -150px; left: -150px; background: var(--success); }
+    header {
+      padding: 2rem 2rem 1rem;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.25rem;
+    }
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+    .model-selector {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 1.5rem 2rem;
+      position: relative;
+      z-index: 1;
+    }
+    .model-btn {
+      font-family: 'JetBrains Mono', monospace;
+      padding: 0.75rem 1.25rem;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.9rem;
+    }
+    .model-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+    .model-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+      box-shadow: 0 0 0 2px var(--accent-dim);
+    }
+    .main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 2rem 3rem;
+      position: relative;
+      z-index: 1;
+    }
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .input-group {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .input-group label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+    }
+    .input-group input {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      width: 100px;
+    }
+    .input-group input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    button.predict-btn {
+      font-family: 'JetBrains Mono', monospace;
+      padding: 0.6rem 1.25rem;
+      background: var(--accent);
+      color: var(--bg-primary);
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.2s;
+    }
+    button.predict-btn:hover {
+      box-shadow: 0 0 20px var(--accent-dim);
+    }
+    button.predict-btn:active {
+      transform: scale(0.98);
+    }
+    .result {
+      margin-top: 1rem;
+      padding: 1rem;
+      border-radius: 8px;
+      background: var(--bg-tertiary);
+      border-left: 4px solid var(--accent);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+    }
+    .result.error { border-color: var(--error); }
+    .result .label { color: var(--text-secondary); }
+    .result .value { color: var(--success); font-weight: 600; }
+    .canvas-section {
+      margin-top: 1rem;
+    }
+    #mnist-canvas {
+      display: block;
+      background: #000;
+      border-radius: 8px;
+      cursor: crosshair;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .canvas-controls {
+      margin-top: 0.5rem;
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .canvas-controls button {
+      font-family: 'JetBrains Mono', monospace;
+      padding: 0.4rem 0.8rem;
+      border: 1px solid var(--border);
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .canvas-controls button:hover {
+      border-color: var(--accent);
+    }
+    .hidden { display: none !important; }
+    .prob-bars {
+      margin-top: 0.75rem;
+    }
+    .prob-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+      font-size: 0.8rem;
+    }
+    .prob-bar .digit { width: 20px; color: var(--text-secondary); }
+    .prob-bar .bar-wrap {
+      flex: 1;
+      height: 18px;
+      background: var(--bg-tertiary);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .prob-bar .bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--success));
+      border-radius: 4px;
+      transition: width 0.3s;
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="gradient-orb orb-1"></div>
+  <div class="gradient-orb orb-2"></div>
+
+  <header>
+    <h1>Neural Network Playground</h1>
+    <p class="subtitle">Built from scratch with NumPy • Real-time inference</p>
+  </header>
+
+  <div class="model-selector">
+    <button class="model-btn active" data-model="perceptron">Single Perceptron</button>
+    <button class="model-btn" data-model="single_layer">Single Hidden Layer</button>
+    <button class="model-btn" data-model="multiple_layer">Multiple Hidden Layer (MNIST)</button>
+  </div>
+
+  <main class="main">
+    <!-- Perceptron & Single Layer -->
+    <div id="panel-xy" class="card">
+      <h2>Real-time Test</h2>
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">
+        Enter coordinates. Perceptron: separable 2D points. Single Layer: circle data.
+      </p>
+      <div class="input-group">
+        <label>X₁ <input type="number" id="x1" step="0.01" value="0.5"></label>
+        <label>X₂ <input type="number" id="x2" step="0.01" value="0.5"></label>
+        <button class="predict-btn" id="btn-predict-xy">Predict</button>
+      </div>
+      <div id="result-xy" class="result hidden"></div>
+    </div>
+
+    <!-- MNIST -->
+    <div id="panel-mnist" class="card hidden">
+      <h2>Draw a Digit (0–9)</h2>
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">
+        Draw on the canvas. The model classifies MNIST-style 28×28 images.
+      </p>
+      <div class="canvas-section">
+        <canvas id="mnist-canvas" width="224" height="224"></canvas>
+        <div class="canvas-controls">
+          <button id="btn-clear">Clear</button>
+          <button class="predict-btn" id="btn-predict-mnist">Predict</button>
+        </div>
+      </div>
+      <div id="result-mnist" class="result hidden"></div>
+    </div>
+  </main>
+
+  <script>
+    const API = '';
+    const modelBtns = document.querySelectorAll('.model-btn');
+    const panelXY = document.getElementById('panel-xy');
+    const panelMNIST = document.getElementById('panel-mnist');
+    const resultXY = document.getElementById('result-xy');
+    const resultMNIST = document.getElementById('result-mnist');
+
+    let currentModel = 'perceptron';
+
+    // Model switcher
+    modelBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        modelBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentModel = btn.dataset.model;
+
+        if (currentModel === 'multiple_layer') {
+          panelXY.classList.add('hidden');
+          panelMNIST.classList.remove('hidden');
+        } else {
+          panelXY.classList.remove('hidden');
+          panelMNIST.classList.add('hidden');
+        }
+        resultXY.classList.add('hidden');
+        resultMNIST.classList.add('hidden');
+      });
+    });
+
+    // XY prediction
+    document.getElementById('btn-predict-xy').addEventListener('click', async () => {
+      const x1 = parseFloat(document.getElementById('x1').value);
+      const x2 = parseFloat(document.getElementById('x2').value);
+      const endpoint = currentModel === 'perceptron' ? '/api/predict/perceptron' : '/api/predict/single_layer';
+
+      try {
+        const res = await fetch(API + endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ x1, x2 })
+        });
+        const data = await res.json();
+        resultXY.classList.remove('hidden');
+        resultXY.classList.remove('error');
+        resultXY.innerHTML = `
+          <span class="label">Prediction: </span><span class="value">${data.class}</span><br>
+          <span class="label">Probability: </span><span class="value">${(data.probability * 100).toFixed(2)}%</span>
+        `;
+      } catch (e) {
+        resultXY.classList.remove('hidden');
+        resultXY.classList.add('error');
+        resultXY.textContent = 'Error: ' + e.message;
+      }
+    });
+
+    // MNIST canvas
+    const canvas = document.getElementById('mnist-canvas');
+    const ctx = canvas.getContext('2d');
+    const size = 28;
+    const scale = 224 / size;
+    let drawing = false;
+
+    function initCanvas() {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, 224, 224);
+    }
+    initCanvas();
+
+    function getPixelData() {
+      const small = document.createElement('canvas');
+      small.width = size;
+      small.height = size;
+      const sctx = small.getContext('2d');
+      sctx.drawImage(canvas, 0, 0, 224, 224, 0, 0, size, size);
+      const imgData = sctx.getImageData(0, 0, size, size);
+      const pixels = [];
+      for (let i = 0; i < imgData.data.length; i += 4) {
+        pixels.push(imgData.data[i]);
+      }
+      return pixels;
+    }
+
+    canvas.addEventListener('mousedown', e => {
+      drawing = true;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / scale;
+      const y = (e.clientY - rect.top) / scale;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(Math.floor(x) * scale, Math.floor(y) * scale, Math.ceil(scale) + 1, Math.ceil(scale) + 1);
+    });
+    canvas.addEventListener('mousemove', e => {
+      if (!drawing) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / scale;
+      const y = (e.clientY - rect.top) / scale;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(Math.floor(x) * scale, Math.floor(y) * scale, Math.ceil(scale) + 1, Math.ceil(scale) + 1);
+    });
+    canvas.addEventListener('mouseup', () => drawing = false);
+    canvas.addEventListener('mouseleave', () => drawing = false);
+
+    document.getElementById('btn-clear').addEventListener('click', initCanvas);
+
+    document.getElementById('btn-predict-mnist').addEventListener('click', async () => {
+      const pixels = getPixelData();
+      // Send raw 0-255 values; API applies (x - mean) / 255
+
+      try {
+        const res = await fetch(API + '/api/predict/multiple_layer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pixels })
+        });
+        const data = await res.json();
+
+        let probHTML = '<div class="prob-bars">';
+        for (let i = 0; i < 10; i++) {
+          const p = (data.probabilities[String(i)] ?? 0) * 100;
+          probHTML += `<div class="prob-bar">
+            <span class="digit">${i}</span>
+            <div class="bar-wrap"><div class="bar" style="width:${p}%"></div></div>
+            <span>${p.toFixed(1)}%</span>
+          </div>`;
+        }
+        probHTML += '</div>';
+
+        resultMNIST.classList.remove('hidden');
+        resultMNIST.classList.remove('error');
+        resultMNIST.innerHTML = `
+          <span class="label">Predicted digit: </span><span class="value">${data.digit}</span>
+          ${probHTML}
+        `;
+      } catch (e) {
+        resultMNIST.classList.remove('hidden');
+        resultMNIST.classList.add('error');
+        resultMNIST.textContent = 'Error: ' + e.message;
+      }
+    });
+  </script>
+</body>
+</html>
